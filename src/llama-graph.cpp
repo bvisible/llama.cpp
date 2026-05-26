@@ -82,6 +82,11 @@ void llm_graph_input_embd::set_input(const llama_ubatch * ubatch) {
         const int64_t n_tokens = ubatch->n_tokens;
 
         ggml_backend_tensor_set(tokens, ubatch->token, 0, n_tokens*ggml_element_size(tokens));
+    } else {
+        // embedding-only batch (e.g. image chunks): zero-fill so that models whose graphs
+        // unconditionally include a ggml_get_rows(tok_embd, tokens) - such as the MTP draft
+        // head - get a valid in-range index (0) instead of uninitialized garbage.
+        ggml_backend_tensor_memset(tokens, 0, 0, ggml_nbytes(tokens));
     }
 
     if (ubatch->embd) {
